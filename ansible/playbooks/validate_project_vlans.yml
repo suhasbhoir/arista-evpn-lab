@@ -1,0 +1,121 @@
+---
+- name: Validate project VLAN inventory
+  hosts: leaf1a,leaf1b,leaf2a
+  gather_facts: false
+  any_errors_fatal: true
+
+  tasks:
+    - name: Check required VLAN variables
+      ansible.builtin.assert:
+        that:
+          - project_vlans is defined
+          - project_vlan_svi_ip is defined
+        fail_msg: "Required VLAN variables are missing on {{ inventory_hostname }}"
+
+    - name: Validate unique VLAN IDs
+      ansible.builtin.assert:
+        that:
+          - (project_vlans | map(attribute='id') | list | unique | list | length) == (project_vlans | length)
+        fail_msg: "Duplicate VLAN IDs detected on {{ inventory_hostname }}"
+
+    - name: Validate unique VNIs
+      ansible.builtin.assert:
+        that:
+          - (project_vlans | map(attribute='vni') | list | unique | list | length) == (project_vlans | length)
+        fail_msg: "Duplicate VNIs detected on {{ inventory_hostname }}"
+
+    - name: Validate VLAN ID, name and VNI
+      ansible.builtin.assert:
+        that:
+          - vlan.id is defined
+          - vlan.name is defined
+          - vlan.vni is defined
+          - vlan.gateway is defined
+          - vlan.id | int > 0
+          - vlan.vni | int > 0
+        fail_msg: "Invalid VLAN data on {{ inventory_hostname }}: {{ vlan }}"
+      loop: "{{ project_vlans }}"
+      loop_control:
+        loop_var: vlan
+
+    - name: Check that every VLAN has an SVI address
+      ansible.builtin.assert:
+        that:
+          - vlan.id in project_vlan_svi_ip
+        fail_msg: "Missing SVI address for VLAN {{ vlan.id }} on {{ inventory_hostname }}"
+      loop: "{{ project_vlans }}"
+      loop_control:
+        loop_var: vlan
+
+    - name: Validate SVI IPv4 addresses
+      ansible.builtin.assert:
+        that:
+          - (project_vlan_svi_ip[vlan.id] | ansible.utils.ipaddr) != false
+        fail_msg: "Invalid SVI IPv4 address for VLAN {{ vlan.id }} on {{ inventory_hostname }}"
+      loop: "{{ project_vlans }}"
+      loop_control:
+        loop_var: vlan
+
+    - name: Validate SVI subnet against VLAN ID
+      ansible.builtin.assert:
+        that:
+          - >-
+            (project_vlan_svi_ip[vlan.id] | ansible.utils.ipaddr('network'))
+            == ('172.16.' ~ vlan.id ~ '.0')
+        fail_msg: >-
+          Incorrect subnet for VLAN {{ vlan.id }} on {{ inventory_hostname }}.
+      loop: "{{ project_vlans }}"
+      loop_control:
+        loop_var: vlan
+
+    - name: Validate VLAN gateway
+      ansible.builtin.assert:
+        that:
+          - vlan.gateway == ('172.16.' ~ vlan.id ~ '.1')
+        fail_msg: "Incorrect gateway for VLAN {{ vlan.id }}. Expected 172.16.{{ vlan.id }}.1"
+      loop: "{{ project_vlans }}"
+      loop_control:
+        loop_var: vlan
+      run_once: true
+
+    - name: Validate SVI prefix length
+      ansible.builtin.assert:
+        that:
+          - (project_vlan_svi_ip[vlan.id] | ansible.utils.ipaddr('prefix')) == 24
+        fail_msg: "Incorrect prefix length for VLAN {{ vlan.id }} on {{ inventory_hostname }}. Expected /24."
+      loop: "{{ project_vlans }}"
+      loop_control:
+        loop_var: vlan
+
+    - name: Display SVI addresses collected from all leaves
+      ansible.builtin.debug:
+        msg:
+          - "leaf1a: {{ hostvars['leaf1a']['project_vlan_svi_ip'][vlan.id] }}"
+          - "leaf1b: {{ hostvars['leaf1b']['project_vlan_svi_ip'][vlan.id] }}"
+          - "leaf2a: {{ hostvars['leaf2a']['project_vlan_svi_ip'][vlan.id] }}"
+      loop: "{{ project_vlans }}"
+      loop_control:
+        loop_var: vlan
+      run_once: true
+
+    - name: Validate unique SVI IP addresses across leaves
+      ansible.builtin.assert:
+        that:
+          - >-
+            (
+              [
+                hostvars['leaf1a']['project_vlan_svi_ip'][vlan.id],
+                hostvars['leaf1b']['project_vlan_svi_ip'][vlan.id],
+                hostvars['leaf2a']['project_vlan_svi_ip'][vlan.id]
+              ] | unique | list | length
+            ) == 3
+        fail_msg: >-
+          Duplicate SVI IP address detected for VLAN {{ vlan.id }}.
+      loop: "{{ project_vlans }}"
+      loop_control:
+        loop_var: vlan
+      run_once: true
+
+    - name: Report successful validation
+      ansible.builtin.debug:
+        msg: "Project VLAN inventory validation passed on {{ inventory_hostname }}"

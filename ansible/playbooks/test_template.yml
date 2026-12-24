@@ -1,0 +1,22 @@
+---
+- name: Test Jinja2 template rendering
+  hosts: arista_switches
+  gather_facts: false
+
+  tasks:
+    - name: Render underlay configuration
+      ansible.builtin.template:
+        src: ../templates/underlay.j2
+        dest: "{{ playbook_dir }}/../generated-configs/{{inventory_hostname}}-underlay.cfg"
+      delegate_to: localhost
+
+    - name: Display rendered configuration
+      ansible.builtin.command:
+        cmd: "cat {{ playbook_dir }}/../generated-configs/{{inventory_hostname}}-underlay.cfg"
+      delegate_to: localhost
+      register: rendered_config
+      changed_when: false
+
+    - name: Show generated configuration
+      ansible.builtin.debug:
+        var: rendered_config.stdout_lines

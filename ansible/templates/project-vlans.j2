@@ -1,0 +1,23 @@
+!
+{% for vlan in project_vlans %}
+vlan {{ vlan.id }}
+   name {{ vlan.name }}
+!
+interface Vlan{{ vlan.id }}
+   ip address {{ project_vlan_svi_ip[vlan.id] }}
+   ip virtual-router address {{ vlan.gateway }}
+!
+{% endfor %}
+interface Vxlan1
+{% for vlan in project_vlans %}
+   vxlan vlan {{ vlan.id }} vni {{ vlan.vni }}
+{% endfor %}
+!
+router bgp {{ bgp_asn }}
+{% for vlan in project_vlans %}
+   vlan {{ vlan.id }}
+      rd {{ loopback0.split('/')[0] }}:{{ vlan.id }}
+      route-target both {{ vlan.vni }}:{{ vlan.vni }}
+      redistribute learned
+   !
+{% endfor %}

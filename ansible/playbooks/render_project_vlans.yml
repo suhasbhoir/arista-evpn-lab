@@ -1,0 +1,22 @@
+---
+- name: Render project VLAN and VXLAN configurations
+  hosts: leaf1a,leaf1b,leaf2a
+  gather_facts: false
+
+  tasks:
+    - name: Render project VLAN configuration
+      ansible.builtin.template:
+        src: ../templates/project-vlans.j2
+        dest: "{{ playbook_dir }}/../generated-configs/{{ inventory_hostname }}-project-vlans.cfg"
+      delegate_to: localhost
+
+    - name: Display generated configuration
+      ansible.builtin.command:
+        cmd: "cat {{ playbook_dir }}/../generated-configs/{{ inventory_hostname }}-project-vlans.cfg"
+      delegate_to: localhost
+      register: rendered_config
+      changed_when: false
+
+    - name: Show generated configuration
+      ansible.builtin.debug:
+        var: rendered_config.stdout_lines

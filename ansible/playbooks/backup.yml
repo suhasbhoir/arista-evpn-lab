@@ -1,0 +1,33 @@
+---
+- name: Backup Arista EOS configurations
+  hosts: arista_switches
+  gather_facts: false
+
+  vars:
+    backup_timestamp: "{{ lookup('pipe', 'date +%Y%m%d-%H%M%S') }}"
+
+  tasks:
+    - name: Retrieve running configuration
+      arista.eos.eos_command:
+        commands:
+          - show running-config
+      register: config_output
+
+    - name: Create local backup directory
+      ansible.builtin.file:
+        path: "{{ playbook_dir }}/../../backups"
+        state: directory
+        mode: "0700"
+      delegate_to: localhost
+      run_once: true
+
+    - name: Save configuration to local backup file
+      ansible.builtin.copy:
+        content: "{{ config_output.stdout[0] }}"
+        dest: "{{ playbook_dir }}/../../backups/{{ inventory_hostname }}_{{ backup_timestamp }}.cfg"
+        mode: "0600"
+      delegate_to: localhost
+
+    - name: Display backup location
+      ansible.builtin.debug:
+        msg: "Backup created for {{ inventory_hostname }}"

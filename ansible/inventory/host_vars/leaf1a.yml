@@ -1,0 +1,43 @@
+---
+hostname: leaf1a
+bgp_asn: 65112
+loopback0: 2.2.2.1/32
+loopback1: 3.3.3.1/32
+
+bgp_neighbors:
+  - ip: 10.0.1.1
+    remote_as: 65000
+  - ip: 10.0.4.1
+    remote_as: 65000
+
+interfaces:
+  - name: Ethernet1
+    description: TO-SPINE1
+    ip: 10.0.1.2/30
+  - name: Ethernet2
+    description: TO-SPINE2
+    ip: 10.0.4.2/30
+
+mlag:
+  enabled: true
+  domain: nwauto
+  local_ip: 10.0.0.1
+  peer_ip: 10.0.0.2
+  peer_link: Port-Channel10
+
+vlan_interface_ip: 172.16.10.2/24
+
+
+# Project VLAN SVI addresses
+project_vlan_svi_ip:
+  51: 172.16.51.2/24
+  52: 172.16.52.2/24
+  53: 172.16.53.2/24
+  54: 172.16.54.2/24
+  55: 172.16.55.2/24
+  56: 172.16.56.2/24
+  57: 172.16.57.2/24
+  58: 172.16.58.2/24
+  59: 172.16.59.2/24
+  60: 172.16.60.2/24
+

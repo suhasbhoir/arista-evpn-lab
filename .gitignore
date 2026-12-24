@@ -1,0 +1,60 @@
+# Ansible Vault and secrets
+**/vault.yml
+**/vault.yaml
+*.vault
+.vault_pass
+vault-password.txt
+
+# Terraform state and local data
+*.tfstate
+*.tfstate.*
+.terraform/
+*.tfplan
+crash.log
+
+# Backups
+backups/
+*.backup
+*.dump
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+
+# Generated files
+*.retry
+
+# Editor and OS files
+.vscode/
+.idea/
+.DS_Store
+
+# Containerlab generated runtime data
+containerlab/clab-*/
+
+# Device logs
+*.log
+*.log.gz
+
+# Device configuration backups
+ansible/**/backup/
+ansible/**/backups/
+
+# Private keys
+*.key
+
+# Containerlab generated runtime data
+containerlab/clab-*/
+
+# Device logs
+*.log
+*.log.gz
+
+# Device configuration backups
+ansible/**/backup/
+ansible/**/backups/
+
+# Private keys and temporary editor backups
+*.key
+*.save

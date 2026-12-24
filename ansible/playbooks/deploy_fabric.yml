@@ -1,0 +1,40 @@
+---
+- name: Validate project VLAN inventory
+  ansible.builtin.import_playbook: validate_project_vlans.yml
+
+- name: Render project VLAN configurations
+  ansible.builtin.import_playbook: render_project_vlans.yml
+
+- name: Request deployment approval
+  hosts: localhost
+  gather_facts: false
+
+  tasks:
+    - name: Review generated configurations
+      ansible.builtin.pause:
+        prompt: |
+          Inventory validation and configuration rendering completed.
+
+          Review the generated files in:
+          ansible/generated-configs/
+
+          Type YES to approve deployment
+      register: deployment_approval
+
+    - name: Confirm approval
+      ansible.builtin.assert:
+        that:
+          - deployment_approval.user_input == "YES"
+        fail_msg: "Deployment cancelled. Manual approval not received."
+        success_msg: "Deployment approved."
+
+- name: Deploy project VLAN configurations
+  ansible.builtin.import_playbook: deploy_project_vlans.yml
+
+
+- name: Verify project VLAN deployment
+  ansible.builtin.import_playbook: verify_project_vlans.yml
+
+
+- name: Verify MLAG health
+  ansible.builtin.import_playbook: verify_mlag.yml

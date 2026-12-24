@@ -1,0 +1,33 @@
+!
+hostname {{ hostname }}
+!
+ip routing
+!
+interface Loopback0
+   ip address {{ loopback0 }}
+!
+{% if loopback1 is defined %}
+interface Loopback1
+   description VXLAN-VTEP-SOURCE
+   ip address {{ loopback1 }}
+!
+{% endif %}
+{% for interface in interfaces %}
+interface {{ interface.name }}
+   description {{ interface.description }}
+   no switchport
+   ip address {{ interface.ip }}
+!
+{% endfor %}
+router bgp {{ bgp_asn }}
+{% for neighbor in bgp_neighbors %}
+   neighbor {{ neighbor.ip }} remote-as {{ neighbor.remote_as }}
+   neighbor {{ neighbor.ip }} send-community extended
+{% endfor %}
+!
+address-family ipv4
+   network {{ loopback0 }}
+{% if loopback1 is defined %}
+   network {{ loopback1 }}
+{% endif %}
+!

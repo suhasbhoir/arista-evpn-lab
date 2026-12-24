@@ -1,0 +1,60 @@
+name: arista-evpn-fabric
+
+topology:
+
+  kinds:
+    arista_ceos:
+      image: ceos:4.37.0F
+
+    linux:
+      image: ghcr.io/srl-labs/network-multitool:latest
+
+  nodes:
+
+    # Spine switches
+    spine1:
+      kind: arista_ceos
+
+    spine2:
+      kind: arista_ceos
+
+    # Leaf switches - MLAG Pair
+    leaf1a:
+      kind: arista_ceos
+
+    leaf1b:
+      kind: arista_ceos
+
+    # Standalone Leaf
+    leaf2a:
+      kind: arista_ceos
+
+    # Linux servers
+    server1:
+      kind: linux
+
+    server2:
+      kind: linux
+
+  links:
+
+    # Spine1 connections
+    - endpoints: [ "spine1:eth1", "leaf1a:eth1" ]
+    - endpoints: [ "spine1:eth2", "leaf1b:eth1" ]
+    - endpoints: [ "spine1:eth3", "leaf2a:eth1" ]
+
+    # Spine2 connections
+    - endpoints: [ "spine2:eth1", "leaf1a:eth2" ]
+    - endpoints: [ "spine2:eth2", "leaf1b:eth2" ]
+    - endpoints: [ "spine2:eth3", "leaf2a:eth2" ]
+
+    # MLAG peer links - Leaf1 pair
+    - endpoints: [ "leaf1a:eth3", "leaf1b:eth3" ]
+    - endpoints: [ "leaf1a:eth4", "leaf1b:eth4" ]
+
+    # Server1 - Dual-homed to Leaf1 pair
+    - endpoints: [ "leaf1a:eth5", "server1:eth1" ]
+    - endpoints: [ "leaf1b:eth5", "server1:eth2" ]
+
+    # Server2 - Single-homed to Leaf2a
+    - endpoints: [ "leaf2a:eth3", "server2:eth1" ]

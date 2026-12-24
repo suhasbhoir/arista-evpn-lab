@@ -1,0 +1,36 @@
+---
+- name: Configure Linux servers
+  hosts: linux_servers
+  become: true
+  gather_facts: true
+
+  tasks:
+
+    - name: Display server hostname
+      ansible.builtin.debug:
+        msg: "Configuring {{ inventory_hostname }}"
+
+    - name: Display operating system
+      ansible.builtin.debug:
+        msg: "{{ ansible_distribution }} {{ ansible_distribution_version }}"
+
+    - name: Check interfaces ip address
+      ansible.builtin.command:
+        cmd: ip -br addr
+      register: interface_ip_status
+      changed_when: false
+
+    - name: Display interface ip address
+      ansible.builtin.debug:
+        var: interface_ip_status.stdout_lines
+
+    - name: Check interface link status
+      ansible.builtin.command:
+            cmd: ip -br link
+      register: interface_link_status
+      changed_when: false
+
+    - name: Display interface link status
+      ansible.builtin.debug:
+        var: interface_link_status.stdout_lines
+

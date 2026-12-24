@@ -1,0 +1,23 @@
+---
+hostname: spine2
+bgp_asn: 65000
+loopback0: 1.1.1.2/32
+
+bgp_neighbors:
+  - ip: 10.0.4.2
+    remote_as: 65112
+  - ip: 10.0.5.2
+    remote_as: 65112
+  - ip: 10.0.6.2
+    remote_as: 65134
+
+interfaces:
+  - name: Ethernet1
+    description: TO-LEAF1A
+    ip: 10.0.4.1/30
+  - name: Ethernet2
+    description: TO-LEAF1B
+    ip: 10.0.5.1/30
+  - name: Ethernet3
+    description: TO-LEAF2A
+    ip: 10.0.6.1/30

@@ -1,0 +1,11 @@
+---
+- name: Deploy project VLAN and VXLAN configurations
+  hosts: leaf1a,leaf1b,leaf2a
+  gather_facts: false
+  serial: 1
+
+  tasks:
+    - name: Apply project VLAN configuration
+      arista.eos.eos_config:
+        src: "{{ playbook_dir }}/../generated-configs/{{ inventory_hostname }}-project-vlans.cfg"
+        save_when: never

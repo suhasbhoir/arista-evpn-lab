@@ -1,0 +1,29 @@
+---
+- name: Configure Server2
+  hosts: server2
+  become: true
+  gather_facts: false
+
+  tasks:
+
+    - name: Bring eth1 down
+      ansible.builtin.command:
+        cmd: ip link set eth1 down
+
+    - name: Configure Server2 IP address
+      ansible.builtin.command:
+        cmd: ip addr replace 172.16.10.20/24 dev eth1
+
+    - name: Bring eth1 up
+      ansible.builtin.command:
+        cmd: ip link set eth1 up
+
+    - name: Verify Server2 interface
+      ansible.builtin.command:
+        cmd: ip -br addr
+      register: server2_interfaces
+      changed_when: false
+
+    - name: Display Server2 interface status
+      ansible.builtin.debug:
+        var: server2_interfaces.stdout_lines

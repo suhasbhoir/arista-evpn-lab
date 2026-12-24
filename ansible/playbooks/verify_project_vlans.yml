@@ -1,0 +1,48 @@
+---
+- name: Verify project VLAN deployment
+  hosts: leaf1a,leaf1b,leaf2a
+  gather_facts: false
+
+  tasks:
+    - name: Check VLAN configuration
+      arista.eos.eos_command:
+        commands:
+          - show vlan brief
+          - show vxlan vni
+      register: verification_output
+
+    - name: Verify project VLANs are active
+      ansible.builtin.assert:
+        that:
+          - >-
+            (
+              verification_output.stdout_lines[0]
+              | select('match', '^' ~ (vlan.id | string) ~ '\\s+.*\\s+active\\s+')
+              | list
+              | length
+            ) == 1
+        fail_msg: "VLAN {{ vlan.id }} is missing or inactive on {{ inventory_hostname }}"
+        success_msg: "VLAN {{ vlan.id }} is active on {{ inventory_hostname }}"
+      loop: "{{ project_vlans }}"
+      loop_control:
+        loop_var: vlan
+
+    - name: Verify project VLAN to VNI mappings
+      ansible.builtin.assert:
+        that:
+          - >-
+            (
+              verification_output.stdout_lines[1]
+              | select('match', '^' ~ (vlan.vni | string) ~ '\\s+' ~ (vlan.id | string) ~ '\\s+static\\s+Vxlan1')
+              | list
+              | length
+            ) == 1
+        fail_msg: "VNI {{ vlan.vni }} is not correctly mapped to VLAN {{ vlan.id }} on {{ inventory_hostname }}"
+        success_msg: "VNI {{ vlan.vni }} correctly maps to VLAN {{ vlan.id }} on {{ inventory_hostname }}"
+      loop: "{{ project_vlans }}"
+      loop_control:
+        loop_var: vlan
+
+    - name: Display verification results
+      ansible.builtin.debug:
+        var: verification_output.stdout_lines

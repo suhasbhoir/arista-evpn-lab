@@ -1,0 +1,76 @@
+{
+  "freeTextAnnotations": [],
+  "freeShapeAnnotations": [],
+  "trafficRateAnnotations": [],
+  "scriptButtonAnnotations": [],
+  "groupStyleAnnotations": [],
+  "networkNodeAnnotations": [],
+  "nodeAnnotations": [
+    {
+      "id": "spine1",
+      "position": {
+        "x": 380,
+        "y": 180
+      },
+      "icon": "spine"
+    },
+    {
+      "id": "spine2",
+      "position": {
+        "x": 580,
+        "y": 180
+      },
+      "icon": "spine"
+    },
+    {
+      "id": "leaf1a",
+      "position": {
+        "x": 260,
+        "y": 380
+      },
+      "icon": "leaf"
+    },
+    {
+      "id": "leaf1b",
+      "position": {
+        "x": 460,
+        "y": 380
+      },
+      "icon": "leaf"
+    },
+    {
+      "id": "leaf2a",
+      "position": {
+        "x": 640,
+        "y": 380
+      },
+      "icon": "leaf"
+    },
+    {
+      "id": "server1",
+      "position": {
+        "x": 360,
+        "y": 560
+      },
+      "icon": "client"
+    },
+    {
+      "id": "server2",
+      "position": {
+        "x": 640,
+        "y": 560
+      },
+      "icon": "server"
+    }
+  ],
+  "edgeAnnotations": [],
+  "aliasEndpointAnnotations": [],
+  "viewerSettings": {
+    "nodeStyle": "boxed",
+    "style": "default",
+    "linkLabelMode": "show-all",
+    "lastNonTelemetryLinkLabelMode": "show-all",
+    "showDummyLinks": true,
+    "showWaitFor": false
+  }
+}

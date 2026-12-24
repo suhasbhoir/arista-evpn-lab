@@ -1,0 +1,53 @@
+---
+- name: Verify MLAG health
+  hosts: leaf1a,leaf1b
+  gather_facts: false
+
+  tasks:
+    - name: Collect MLAG status
+      arista.eos.eos_command:
+        commands:
+          - show mlag
+          - show mlag interfaces
+      register: mlag_output
+
+    - name: Display MLAG status
+      ansible.builtin.debug:
+        var: mlag_output.stdout_lines
+
+    - name: Verify MLAG is active
+      ansible.builtin.assert:
+        that:
+          - "'Active' in (mlag_output.stdout[0])"
+        fail_msg: "MLAG is not active on {{ inventory_hostname }}"
+        success_msg: "MLAG is active on {{ inventory_hostname }}"
+
+    - name: Verify MLAG negotiation
+      ansible.builtin.assert:
+        that:
+          - "'Connected' in (mlag_output.stdout[0])"
+        fail_msg: "MLAG negotiation is not connected on {{ inventory_hostname }}"
+        success_msg: "MLAG negotiation is connected on {{ inventory_hostname }}"
+
+    - name: Verify MLAG peer-link
+      ansible.builtin.assert:
+        that:
+          - "'peer-link status                   :                  Up' in (mlag_output.stdout[0])"
+        fail_msg: "MLAG peer-link is not up on {{ inventory_hostname }}"
+        success_msg: "MLAG peer-link is up on {{ inventory_hostname }}"
+
+    - name: Verify MLAG configuration consistency
+      ansible.builtin.assert:
+        that:
+          - "'peer-config                        :          consistent' in (mlag_output.stdout[0])"
+        fail_msg: "MLAG peer configuration is inconsistent on {{ inventory_hostname }}"
+        success_msg: "MLAG peer configuration is consistent on {{ inventory_hostname }}"
+
+    - name: Verify server-facing MLAG Port-Channel20
+      ansible.builtin.assert:
+        that:
+          - "'active-full' in (mlag_output.stdout[1] | lower)"
+          - "'Po20' in mlag_output.stdout[1]"
+          - "'up/up' in mlag_output.stdout[1]"
+        fail_msg: "MLAG Port-Channel20 is not fully operational on {{ inventory_hostname }}"
+        success_msg: "MLAG Port-Channel20 is fully operational on {{ inventory_hostname }}"

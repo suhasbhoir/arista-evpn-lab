@@ -1,0 +1,71 @@
+---
+ansible_connection: ansible.netcommon.network_cli
+ansible_network_os: arista.eos.eos
+ansible_user: ansible
+ansible_become: true
+ansible_become_method: enable
+ansible_command_timeout: 60
+
+
+
+# Shared EVPN/VXLAN fabric settings
+fabric_asn: 65000
+vlan_id: 10
+vlan_name: SERVERS
+vni_id: 10010
+anycast_gateway: 172.16.10.1
+anycast_gateway_mac: "00:1c:73:00:00:99"
+vxlan_udp_port: 4789
+
+
+# Project VLANs and VXLAN VNIs
+project_vlans:
+  - id: 51
+    name: python_project
+    vni: 10051
+    gateway: 172.16.51.1
+
+  - id: 52
+    name: c_project
+    vni: 10052
+    gateway: 172.16.52.1
+
+  - id: 53
+    name: c++_project
+    vni: 10053
+    gateway: 172.16.53.1
+
+  - id: 54
+    name: ruby_project
+    vni: 10054
+    gateway: 172.16.54.1
+
+  - id: 55
+    name: java_project
+    vni: 10055
+    gateway: 172.16.55.1
+
+  - id: 56
+    name: sql_project
+    vni: 10056
+    gateway: 172.16.56.1
+
+  - id: 57
+    name: golang_project
+    vni: 10057
+    gateway: 172.16.57.1
+
+  - id: 58
+    name: javscript_project
+    vni: 10058
+    gateway: 172.16.58.1
+
+  - id: 59
+    name: automation_project
+    vni: 10059
+    gateway: 172.16.59.1
+
+  - id: 60
+    name: devops_project
+    vni: 10060
+    gateway: 172.16.60.1
