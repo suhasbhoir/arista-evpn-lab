@@ -32,9 +32,13 @@ topology:
     # Linux servers
     server1:
       kind: linux
+      cap-add:
+       - NET_ADMIN
 
     server2:
       kind: linux
+      cap-add:
+       - NET_ADMIN
 
   links:
 

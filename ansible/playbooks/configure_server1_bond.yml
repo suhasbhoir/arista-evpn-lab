@@ -5,55 +5,53 @@
   gather_facts: false
 
   tasks:
-
     - name: Check whether bond0 exists
       ansible.builtin.command:
-        cmd: ip link show bond0
+        cmd: /sbin/ip link show bond0
       register: bond_check
       changed_when: false
       failed_when: false
 
     - name: Create LACP bond0 if absent
       ansible.builtin.command:
-        cmd: ip link add bond0 type bond mode 802.3ad
+        cmd: /sbin/ip link add bond0 type bond mode 802.3ad
       when: bond_check.rc != 0
 
     - name: Configure LACP parameters
       ansible.builtin.command:
-        cmd: ip link set bond0 type bond miimon 100 lacp_rate fast
-      when: bond_check.rc != 0
+        cmd: /sbin/ip link set bond0 type bond miimon 100 lacp_rate fast
 
-    - name: Bring eth1 down before bonding
+    - name: Bring eth1 down
       ansible.builtin.command:
-        cmd: ip link set eth1 down 
+        cmd: /sbin/ip link set eth1 down
 
-    - name: Bring eth2 down before bonding
+    - name: Bring eth2 down
       ansible.builtin.command:
-        cmd: ip link set eth2 down 
+        cmd: /sbin/ip link set eth2 down
 
     - name: Attach eth1 to bond0
       ansible.builtin.command:
-        cmd: ip link set eth1 master bond0
+        cmd: /sbin/ip link set eth1 master bond0
 
     - name: Attach eth2 to bond0
       ansible.builtin.command:
-        cmd: ip link set eth2 master bond0
+        cmd: /sbin/ip link set eth2 master bond0
 
     - name: Bring bond0 up
       ansible.builtin.command:
-        cmd: ip link set bond0 up
+        cmd: /sbin/ip link set bond0 up
 
     - name: Bring eth1 up
       ansible.builtin.command:
-        cmd: ip link set eth1 up
+        cmd: /sbin/ip link set eth1 up
 
     - name: Bring eth2 up
       ansible.builtin.command:
-        cmd: ip link set eth2 up
+        cmd: /sbin/ip link set eth2 up
 
     - name: Configure Server1 IP address
       ansible.builtin.command:
-        cmd: ip addr replace 172.16.10.10/24 dev bond0
+        cmd: /sbin/ip addr replace 172.16.10.10/24 dev bond0
 
     - name: Verify LACP bond
       ansible.builtin.command:

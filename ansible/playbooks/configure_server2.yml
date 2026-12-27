@@ -8,19 +8,19 @@
 
     - name: Bring eth1 down
       ansible.builtin.command:
-        cmd: ip link set eth1 down
+        cmd: /sbin/ip link set eth1 down
 
     - name: Configure Server2 IP address
       ansible.builtin.command:
-        cmd: ip addr replace 172.16.10.20/24 dev eth1
+        cmd: /sbin/ip addr replace 172.16.10.20/24 dev eth1
 
     - name: Bring eth1 up
       ansible.builtin.command:
-        cmd: ip link set eth1 up
+        cmd: /sbin/ip link set eth1 up
 
     - name: Verify Server2 interface
       ansible.builtin.command:
-        cmd: ip -br addr
+        cmd: /sbin/ip -br addr
       register: server2_interfaces
       changed_when: false
 

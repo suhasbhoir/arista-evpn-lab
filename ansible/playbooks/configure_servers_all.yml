@@ -12,13 +12,13 @@
   tasks:
     - name: Check interface status
       ansible.builtin.command:
-        cmd: ip -br link
+        cmd: /sbin/ip -br link
       register: link_status
       changed_when: false
 
     - name: Check IP addressing
       ansible.builtin.command:
-        cmd: ip -br addr
+        cmd: /sbin/ip -br addr
       register: ip_status
       changed_when: false
 
