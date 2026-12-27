@@ -41,26 +41,8 @@ jobs:
 
       - name: Install Ansible collections
         run: |
-          MAX_ATTEMPTS=5
-
-          for attempt in $(seq 1 $MAX_ATTEMPTS); do
-            echo "Ansible Galaxy installation attempt $attempt of $MAX_ATTEMPTS"
-
-            if ansible-galaxy collection install \
-              -r ansible/requirements.yml; then
-              echo "Ansible collections installed successfully."
-              exit 0
-            fi
-
-            if [ "$attempt" -lt "$MAX_ATTEMPTS" ]; then
-              WAIT_TIME=$((attempt * 15))
-              echo "Installation failed. Retrying in ${WAIT_TIME} seconds..."
-              sleep "$WAIT_TIME"
-            fi
-          done
-
-          echo "ERROR: Ansible collection installation failed after $MAX_ATTEMPTS attempts."
-          exit 1
+          ansible-galaxy collection install \
+            -r ansible/requirements.yml
 
       - name: Install Ansible collections
         run: |
