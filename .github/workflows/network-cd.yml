@@ -20,6 +20,7 @@ jobs:
 
   prepare:
     name: Validate and Render Configurations
+
     if: >-
       github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.event == 'push' &&
@@ -65,12 +66,9 @@ jobs:
             ansible/playbooks/render_project_vlans.yml \
             --vault-password-file "$HOME/.ansible_vault_pass"
 
-      - name: Store generated configurations securely
+      - name: Validate generated configurations
         run: |
           set -euo pipefail
-
-          mkdir -p "$HOME/cd-artifacts/$GITHUB_RUN_ID"
-          chmod 700 "$HOME/cd-artifacts/$GITHUB_RUN_ID"
 
           for device in leaf1a leaf1b leaf2a; do
             config="ansible/generated-configs/${device}-project-vlans.cfg"
@@ -80,21 +78,21 @@ jobs:
               exit 1
             fi
 
-            cp "$config" "$HOME/cd-artifacts/$GITHUB_RUN_ID/"
+            echo "Validated: $config"
           done
 
-          echo "All three leaf configurations are ready:"
-          ls -lh "$HOME/cd-artifacts/$GITHUB_RUN_ID/"
+      - name: Upload generated configurations
+        uses: actions/upload-artifact@v4
+        with:
+          name: project-vlan-configs
+          path: ansible/generated-configs/*-project-vlans.cfg
+          if-no-files-found: error
+          retention-days: 1
 
       - name: Remove temporary Vault password
         if: always()
         run: |
           rm -f "$HOME/.ansible_vault_pass"
-
-      - name: Cleanup artifacts if preparation fails
-        if: failure() || cancelled()
-        run: |
-          rm -rf "$HOME/cd-artifacts/$GITHUB_RUN_ID"
 
 
   deploy:
@@ -123,14 +121,26 @@ jobs:
           printf '%s' "$ANSIBLE_VAULT_PASSWORD" > "$HOME/.ansible_vault_pass"
           chmod 600 "$HOME/.ansible_vault_pass"
 
-      - name: Retrieve generated configurations
+      - name: Download generated configurations
+        uses: actions/download-artifact@v4
+        with:
+          name: project-vlan-configs
+          path: ansible/generated-configs/
+
+      - name: Validate downloaded configurations
         run: |
-          mkdir -p ansible/generated-configs
+          set -euo pipefail
 
-          cp "$HOME/cd-artifacts/$GITHUB_RUN_ID/"*-project-vlans.cfg \
-             ansible/generated-configs/
+          for device in leaf1a leaf1b leaf2a; do
+            config="ansible/generated-configs/${device}-project-vlans.cfg"
 
-          ls -lh ansible/generated-configs/
+            if [ ! -s "$config" ]; then
+              echo "ERROR: Missing or empty configuration: $config"
+              exit 1
+            fi
+
+            echo "Validated: $config"
+          done
 
       - name: Backup Arista configurations
         run: |
@@ -160,8 +170,7 @@ jobs:
             ansible/playbooks/verify_mlag.yml \
             --vault-password-file "$HOME/.ansible_vault_pass"
 
-      - name: Cleanup temporary credentials and configurations
+      - name: Cleanup temporary credentials
         if: always()
         run: |
           rm -f "$HOME/.ansible_vault_pass"
-          rm -rf "$HOME/cd-artifacts/$GITHUB_RUN_ID"
