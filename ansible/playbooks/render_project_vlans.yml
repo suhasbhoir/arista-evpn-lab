@@ -4,6 +4,14 @@
   gather_facts: false
 
   tasks:
+    - name: Create generated configurations directory
+      ansible.builtin.file:
+        path: "{{ playbook_dir }}/../generated-configs"
+        state: directory
+        mode: '0750'
+      delegate_to: localhost
+      run_once: true
+
     - name: Render project VLAN configuration
       ansible.builtin.template:
         src: ../templates/project-vlans.j2
