@@ -1,6 +1,6 @@
 ---
 - name: Backup Arista EOS configurations
-  hosts: arista_switches
+  hosts: manufacturers_arista
   gather_facts: false
 
   vars:

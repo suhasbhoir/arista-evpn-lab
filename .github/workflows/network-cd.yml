@@ -1,0 +1,167 @@
+name: Arista EVPN Lab CD
+
+on:
+  workflow_run:
+    workflows:
+      - Arista EVPN Lab CI
+    types:
+      - completed
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: arista-network-deployment
+  cancel-in-progress: false
+
+jobs:
+
+  prepare:
+    name: Validate and Render Configurations
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+
+    runs-on: [self-hosted, Linux, X64]
+
+    environment: preparation
+
+    env:
+      NETBOX_TOKEN: ${{ secrets.NETBOX_TOKEN }}
+      ANSIBLE_VAULT_PASSWORD: ${{ secrets.ANSIBLE_VAULT_PASSWORD }}
+
+    steps:
+      - name: Checkout successful CI commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+
+      - name: Prepare Ansible Vault password
+        run: |
+          printf '%s' "$ANSIBLE_VAULT_PASSWORD" > "$HOME/.ansible_vault_pass"
+          chmod 600 "$HOME/.ansible_vault_pass"
+
+      - name: Validate NetBox inventory
+        run: |
+          ansible-inventory \
+            -i ansible/inventory/netbox_inventory.yml \
+            --graph
+
+      - name: Validate project VLAN inventory
+        run: |
+          ansible-playbook \
+            -i ansible/inventory/netbox_inventory.yml \
+            ansible/playbooks/validate_project_vlans.yml \
+            --vault-password-file "$HOME/.ansible_vault_pass"
+
+      - name: Render switch configurations
+        run: |
+          ansible-playbook \
+            -i ansible/inventory/netbox_inventory.yml \
+            ansible/playbooks/render_project_vlans.yml \
+            --vault-password-file "$HOME/.ansible_vault_pass"
+
+      - name: Store generated configurations securely
+        run: |
+          set -euo pipefail
+
+          mkdir -p "$HOME/cd-artifacts/$GITHUB_RUN_ID"
+          chmod 700 "$HOME/cd-artifacts/$GITHUB_RUN_ID"
+
+          for device in leaf1a leaf1b leaf2a; do
+            config="ansible/generated-configs/${device}-project-vlans.cfg"
+
+            if [ ! -s "$config" ]; then
+              echo "ERROR: Missing or empty configuration: $config"
+              exit 1
+            fi
+
+            cp "$config" "$HOME/cd-artifacts/$GITHUB_RUN_ID/"
+          done
+
+          echo "All three leaf configurations are ready:"
+          ls -lh "$HOME/cd-artifacts/$GITHUB_RUN_ID/"
+
+      - name: Remove temporary Vault password
+        if: always()
+        run: |
+          rm -f "$HOME/.ansible_vault_pass"
+
+      - name: Cleanup artifacts if preparation fails
+        if: failure() || cancelled()
+        run: |
+          rm -rf "$HOME/cd-artifacts/$GITHUB_RUN_ID"
+
+
+  deploy:
+    name: Approved Network Deployment
+
+    if: ${{ vars.ENABLE_NETWORK_DEPLOYMENT == 'true' }}
+
+    needs: prepare
+
+    runs-on: [self-hosted, Linux, X64]
+
+    environment: production
+
+    env:
+      NETBOX_TOKEN: ${{ secrets.NETBOX_TOKEN }}
+      ANSIBLE_VAULT_PASSWORD: ${{ secrets.ANSIBLE_VAULT_PASSWORD }}
+
+    steps:
+      - name: Checkout successful CI commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+
+      - name: Prepare Ansible Vault password
+        run: |
+          printf '%s' "$ANSIBLE_VAULT_PASSWORD" > "$HOME/.ansible_vault_pass"
+          chmod 600 "$HOME/.ansible_vault_pass"
+
+      - name: Retrieve generated configurations
+        run: |
+          mkdir -p ansible/generated-configs
+
+          cp "$HOME/cd-artifacts/$GITHUB_RUN_ID/"*-project-vlans.cfg \
+             ansible/generated-configs/
+
+          ls -lh ansible/generated-configs/
+
+      - name: Backup Arista configurations
+        run: |
+          ansible-playbook \
+            -i ansible/inventory/netbox_inventory.yml \
+            ansible/playbooks/backup.yml \
+            --vault-password-file "$HOME/.ansible_vault_pass"
+
+      - name: Deploy project VLAN configurations
+        run: |
+          ansible-playbook \
+            -i ansible/inventory/netbox_inventory.yml \
+            ansible/playbooks/deploy_project_vlans.yml \
+            --vault-password-file "$HOME/.ansible_vault_pass"
+
+      - name: Verify VLAN and VXLAN deployment
+        run: |
+          ansible-playbook \
+            -i ansible/inventory/netbox_inventory.yml \
+            ansible/playbooks/verify_project_vlans.yml \
+            --vault-password-file "$HOME/.ansible_vault_pass"
+
+      - name: Verify MLAG health
+        run: |
+          ansible-playbook \
+            -i ansible/inventory/netbox_inventory.yml \
+            ansible/playbooks/verify_mlag.yml \
+            --vault-password-file "$HOME/.ansible_vault_pass"
+
+      - name: Cleanup temporary credentials and configurations
+        if: always()
+        run: |
+          rm -f "$HOME/.ansible_vault_pass"
+          rm -rf "$HOME/cd-artifacts/$GITHUB_RUN_ID"

@@ -23,6 +23,8 @@ __pycache__/
 .venv/
 
 # Generated files
+# Generated network configurations
+ansible/generated-configs/
 *.retry
 
 # Editor and OS files

@@ -13,3 +13,4 @@ group_by:
   - sites
   - platforms
   - tags
+  - manufacturers
