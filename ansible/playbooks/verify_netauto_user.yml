@@ -1,0 +1,25 @@
+---
+- name: Verify netauto account
+  hosts: manufacturers_arista
+  gather_facts: false
+
+  vars_prompt:
+    - name: netauto_password
+      prompt: "Enter netauto password"
+      private: true
+
+  vars:
+    ansible_user: netauto
+    ansible_password: "{{ netauto_password }}"
+
+  tasks:
+    - name: Test netauto authentication
+      arista.eos.eos_command:
+        commands:
+          - show privilege
+      register: privilege_check
+      no_log: true
+
+    - name: Display privilege result
+      ansible.builtin.debug:
+        var: privilege_check.stdout

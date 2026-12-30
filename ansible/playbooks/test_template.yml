@@ -1,6 +1,6 @@
 ---
 - name: Test Jinja2 template rendering
-  hosts: arista_switches
+  hosts: manufacturers_arista
   gather_facts: false
 
   tasks:

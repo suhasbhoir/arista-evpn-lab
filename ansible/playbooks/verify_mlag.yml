@@ -2,6 +2,7 @@
 - name: Verify MLAG health
   hosts: leaf1a,leaf1b
   gather_facts: false
+  any_errors_fatal: true
 
   tasks:
     - name: Collect MLAG status

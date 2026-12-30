@@ -1,0 +1,13 @@
+---
+- name: Retire old Ansible account from Arista switches
+  hosts: manufacturers_arista
+  gather_facts: false
+  serial: 1
+  any_errors_fatal: true
+
+  tasks:
+    - name: Remove old ansible account
+      arista.eos.eos_user:
+        name: ansible
+        state: absent
+      no_log: true

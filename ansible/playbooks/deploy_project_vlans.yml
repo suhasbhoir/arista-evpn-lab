@@ -3,8 +3,22 @@
   hosts: leaf1a,leaf1b,leaf2a
   gather_facts: false
   serial: 1
+  any_errors_fatal: true
 
   tasks:
+    - name: Check generated configuration exists
+      ansible.builtin.stat:
+        path: "{{ playbook_dir }}/../generated-configs/{{ inventory_hostname }}-project-vlans.cfg"
+      register: generated_config
+      delegate_to: localhost
+
+    - name: Verify generated configuration is not empty
+      ansible.builtin.assert:
+        that:
+          - generated_config.stat.exists
+          - generated_config.stat.size > 0
+        fail_msg: "Generated configuration is missing or empty for {{ inventory_hostname }}"
+
     - name: Apply project VLAN configuration
       arista.eos.eos_config:
         src: "{{ playbook_dir }}/../generated-configs/{{ inventory_hostname }}-project-vlans.cfg"

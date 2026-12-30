@@ -2,6 +2,7 @@
 - name: Verify project VLAN deployment
   hosts: leaf1a,leaf1b,leaf2a
   gather_facts: false
+  any_errors_fatal: true
 
   tasks:
     - name: Check VLAN configuration

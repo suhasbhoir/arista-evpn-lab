@@ -1,7 +1,7 @@
 ---
 ansible_connection: ansible.netcommon.network_cli
 ansible_network_os: arista.eos.eos
-ansible_user: ansible
+ansible_user: netauto
 ansible_become: true
 ansible_become_method: enable
 ansible_command_timeout: 60

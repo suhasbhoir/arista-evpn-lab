@@ -6,7 +6,7 @@
   ansible.builtin.import_playbook: configure_server2.yml
 
 - name: Verify Linux server connectivity
-  hosts: linux_servers
+  hosts: device_roles_alpine_server
   gather_facts: false
 
   tasks:

@@ -1,0 +1,20 @@
+---
+- name: Create dedicated network automation account
+  hosts: manufacturers_arista
+  gather_facts: false
+
+  vars_prompt:
+    - name: netauto_password
+      prompt: "Enter new netauto password"
+      private: true
+      confirm: true
+
+  tasks:
+    - name: Create netauto account with privilege 15
+      arista.eos.eos_user:
+        name: netauto
+        configured_password: "{{ netauto_password }}"
+        privilege: 15
+        update_password: on_create
+        state: present
+      no_log: true

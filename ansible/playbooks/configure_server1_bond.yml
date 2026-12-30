@@ -5,12 +5,14 @@
   gather_facts: false
 
   tasks:
+
     - name: Check whether bond0 exists
       ansible.builtin.command:
         cmd: /sbin/ip link show bond0
       register: bond_check
       changed_when: false
       failed_when: false
+      check_mode: false
 
     - name: Create LACP bond0 if absent
       ansible.builtin.command:
@@ -20,44 +22,86 @@
     - name: Configure LACP parameters
       ansible.builtin.command:
         cmd: /sbin/ip link set bond0 type bond miimon 100 lacp_rate fast
+      when: bond_check.rc != 0
 
     - name: Bring eth1 down
       ansible.builtin.command:
         cmd: /sbin/ip link set eth1 down
+      when: bond_check.rc != 0
 
     - name: Bring eth2 down
       ansible.builtin.command:
         cmd: /sbin/ip link set eth2 down
+      when: bond_check.rc != 0
 
     - name: Attach eth1 to bond0
       ansible.builtin.command:
         cmd: /sbin/ip link set eth1 master bond0
+      when: bond_check.rc != 0
 
     - name: Attach eth2 to bond0
       ansible.builtin.command:
         cmd: /sbin/ip link set eth2 master bond0
+      when: bond_check.rc != 0
 
     - name: Bring bond0 up
       ansible.builtin.command:
         cmd: /sbin/ip link set bond0 up
+      when: bond_check.rc != 0
 
     - name: Bring eth1 up
       ansible.builtin.command:
         cmd: /sbin/ip link set eth1 up
+      when: bond_check.rc != 0
 
     - name: Bring eth2 up
       ansible.builtin.command:
         cmd: /sbin/ip link set eth2 up
+      when: bond_check.rc != 0
 
     - name: Configure Server1 IP address
       ansible.builtin.command:
         cmd: /sbin/ip addr replace 172.16.10.10/24 dev bond0
+      when: bond_check.rc != 0
 
-    - name: Verify LACP bond
+    - name: Read LACP monitoring interval
+      ansible.builtin.command:
+        cmd: cat /sys/class/net/bond0/bonding/miimon
+      register: miimon_status
+      changed_when: false
+      check_mode: false
+
+    - name: Read LACP rate
+      ansible.builtin.command:
+        cmd: cat /sys/class/net/bond0/bonding/lacp_rate
+      register: lacp_rate_status
+      changed_when: false
+      check_mode: false
+
+    - name: Verify LACP parameters
+      ansible.builtin.assert:
+        that:
+          - miimon_status.stdout | trim == '100'
+          - lacp_rate_status.stdout | trim == 'fast 1'
+        fail_msg: "LACP parameters are incorrect on Server1"
+        success_msg: "LACP parameters are correct on Server1"
+
+    - name: Retrieve LACP bond status
       ansible.builtin.command:
         cmd: cat /proc/net/bonding/bond0
       register: bond_status
       changed_when: false
+      check_mode: false
+
+    - name: Verify LACP bond health
+      ansible.builtin.assert:
+        that:
+          - "'IEEE 802.3ad' in bond_status.stdout"
+          - "'MII Status: up' in bond_status.stdout"
+          - "'Slave Interface: eth1' in bond_status.stdout"
+          - "'Slave Interface: eth2' in bond_status.stdout"
+        fail_msg: "LACP bond is not healthy on Server1"
+        success_msg: "LACP bond is healthy on Server1"
 
     - name: Display LACP status
       ansible.builtin.debug:

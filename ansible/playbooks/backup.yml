@@ -2,6 +2,7 @@
 - name: Backup Arista EOS configurations
   hosts: manufacturers_arista
   gather_facts: false
+  any_errors_fatal: true
 
   vars:
     backup_timestamp: "{{ lookup('pipe', 'date +%Y%m%d-%H%M%S') }}"
@@ -12,6 +13,15 @@
         commands:
           - show running-config
       register: config_output
+
+    - name: Verify retrieved configuration is not empty
+      ansible.builtin.assert:
+        that:
+          - config_output.stdout is defined
+          - config_output.stdout | length > 0
+          - config_output.stdout[0] | trim | length > 0
+        fail_msg: "Running configuration is empty on {{ inventory_hostname }}. Backup aborted."
+        success_msg: "Running configuration retrieved successfully from {{ inventory_hostname }}"
 
     - name: Create local backup directory
       ansible.builtin.file:
